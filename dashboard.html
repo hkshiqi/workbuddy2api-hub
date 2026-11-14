@@ -1598,6 +1598,41 @@ button.page-nav-top:hover{background:var(--panel2);border-color:var(--accent);co
 .cs-search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 /* 搜索过滤后不匹配的行只隐藏，不从 DOM 里删：data-idx 始终指向真实 options */
 .cs-opt.cs-hidden{display:none}
+
+/* 账号池：账号页顶部的一条调度带，不另套卡片。阈值沿用 reserve_credits，
+   所以这里只负责把后端已有的低积分停派/自动换号能力做成可操作、可读的状态。 */
+.account-pool{border-bottom:1px solid var(--line);padding:0 0 18px;margin:0 0 18px}
+.account-pool-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.account-pool-copy{flex:1 1 420px;min-width:min(420px,100%)}
+.account-pool-eyebrow{font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
+.account-pool h2{margin:4px 0 0;font-size:15px;line-height:1.35;color:var(--fg);text-transform:none;letter-spacing:0}
+.account-pool h2 em{font-size:12px;font-weight:600;color:var(--dim);margin-left:8px}
+.account-pool-copy p{margin:7px 0 0;max-width:780px;color:var(--dim);font-size:12px;line-height:1.65}
+.account-pool-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:0 1 auto}
+.account-pool .switch{min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);white-space:nowrap}
+.account-pool-threshold{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--dim);font-size:12px;transition:border-color .15s ease,box-shadow .15s ease}
+.account-pool-threshold:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.account-pool-threshold input{width:92px;height:28px;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+.account-pool-threshold input:focus{outline:none;border-color:var(--accent)}
+.account-pool-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
+.account-pool-stat{min-width:0;padding:10px 14px 11px;border-left:1px solid var(--line)}
+.account-pool-stat:first-child{border-left:0}
+.account-pool-stat span{display:block;color:var(--dim);font-size:11px;line-height:1.3}
+.account-pool-stat strong{display:block;margin-top:4px;color:var(--fg);font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-pool-note{margin-top:10px;min-height:18px;color:var(--dim);font-size:12px;line-height:1.55}
+.account-pool-note[data-tone="ok"]{color:var(--accent2)}
+.account-pool-note[data-tone="warn"]{color:var(--warn)}
+@media (max-width:720px){
+  .account-pool-top{display:block}
+  .account-pool-controls{margin-top:14px}
+  .account-pool .switch{flex:1 1 100%;justify-content:space-between}
+  .account-pool-threshold{flex:1 1 auto}
+  .account-pool-threshold input{flex:1 1 auto;width:0;min-width:88px}
+  .account-pool-stats{grid-template-columns:1fr}
+  .account-pool-stat{border-left:0;border-top:1px solid var(--line)}
+  .account-pool-stat:first-child{border-top:0}
+}
+
 /* 深色主题下原生控件仍是系统配色，这里补一层兜底，避免未增强时闪白 */
 [data-theme="dark"] select{color-scheme:dark}
 @media (prefers-reduced-motion:reduce){
@@ -3926,9 +3961,54 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '每日活跃对话成功完成': 'Daily activity chat completed',
     '国际版不适用国内成长任务中心': 'The Global version has no China growth-task center',
     '猫猫今日已完成旅行，明日 00:00 刷新': 'The cat already finished its trip today; resets at 00:00 tomorrow',
-    '猫猫正在旅行途中，请稍后再来查看！': 'The cat is still travelling; check again later!'
+    '猫猫正在旅行途中，请稍后再来查看！': 'The cat is still travelling; check again later!',
+    '账号池': 'Account pool',
+    '低积分自动换号': 'Auto-switch on low credits',
+    '低于': 'Below',
+    '保存并应用': 'Save & apply',
+    '可接单': 'Serving',
+    '低额跳过': 'Skipped (low)',
+    '池内余额': 'Pool balance',
+    '已启用': 'Enabled',
+    '已关闭': 'Disabled',
+    '当前版本启用中的账号会自动组成账号池。余额低于或等于阈值的账号停止接付费请求，后续流量切换到池内其他可用账号；免费模型不受影响。': 'Enabled accounts in this realm form the account pool automatically. An account at or below the threshold stops taking paid requests; traffic moves to another usable account in the pool. Free models are unaffected.',
+    '自动切换已关闭：所有启用账号仍按原轮询顺序接单。': 'Auto-switch is off: all enabled accounts keep serving in the existing rotation order.',
+    '还没有账号，添加后即可自动组成账号池。': ' has no accounts yet; add one and the pool will form automatically.',
+    '已跳过 ': 'Skipped ',
+    ' 个低额账号，后续付费请求由其余 ': ' low-credit account(s); paid requests now go to the remaining ',
+    ' 个可用账号接单。': ' usable account(s).',
+    '当前所有账号都高于阈值，可用账号按轮询顺序接单。': 'Every account is above the threshold; usable accounts serve in rotation order.',
+    '启用自动换号时阈值必须大于 0': 'The auto-switch threshold must be greater than 0',
+    '账号池阈值已保存：低于或等于 ': 'Account-pool threshold saved: at or below ',
+    ' 积分自动换号': ' credits, switch automatically',
+    '账号池自动换号已关闭': 'Account-pool auto-switch is off',
+    '账号池保存失败: ': 'Failed to save the account pool: ',
+    '低额 · 已切换': 'Low · switched',
+    ' 分，已达到账号池阈值 ': ' credits, at or below the account-pool threshold of ',
+    ' 分；该账号跳过付费请求，免费模型仍可用。': ' credits; this account skips paid requests and free models remain available.'
   };
   var HANT_PHRASES = {
+    "账号池": "帳號池",
+    "低积分自动换号": "低積分自動換號",
+    "低于": "低於",
+    "保存并应用": "儲存並套用",
+    "可接单": "可接單",
+    "低额跳过": "低額跳過",
+    "池内余额": "池內餘額",
+    "当前版本启用中的账号会自动组成账号池。余额低于或等于阈值的账号停止接付费请求，后续流量切换到池内其他可用账号；免费模型不受影响。": "目前版本啟用中的帳號會自動組成帳號池。餘額低於或等於閾值的帳號停止接付費請求，後續流量切換到池內其他可用帳號；免費模型不受影響。",
+    "自动切换已关闭：所有启用账号仍按原轮询顺序接单。": "自動切換已關閉：所有啟用帳號仍按原輪詢順序接單。",
+    "已跳过 ": "已跳過 ",
+    " 个低额账号，后续付费请求由其余 ": " 個低額帳號，後續付費請求由其餘 ",
+    " 个可用账号接单。": " 個可用帳號接單。",
+    "当前所有账号都高于阈值，可用账号按轮询顺序接单。": "目前所有帳號都高於閾值，可用帳號按輪詢順序接單。",
+    "启用自动换号时阈值必须大于 0": "啟用自動換號時閾值必須大於 0",
+    "账号池阈值已保存：低于或等于 ": "帳號池閾值已儲存：低於或等於 ",
+    " 积分自动换号": " 積分自動換號",
+    "账号池自动换号已关闭": "帳號池自動換號已關閉",
+    "账号池保存失败: ": "帳號池儲存失敗: ",
+    "低额 · 已切换": "低額 · 已切換",
+    " 分，已达到账号池阈值 ": " 分，已達到帳號池閾值 ",
+    " 分；该账号跳过付费请求，免费模型仍可用。": " 分；該帳號跳過付費請求，免費模型仍可用。",
     "每日任务": "每日任務",
     "优先 DeepSeek Flash，失败切免费模型": "優先 DeepSeek Flash，失敗切免費模型",
     "已启用 · 先 Flash 后免费": "已啟用 · 先 Flash 後免費",
@@ -6243,6 +6323,33 @@ html[data-ui="next"] #nextContent .console-shell > main {padding:24px;max-width:
     <div id="codeartsAccounts"></div>
   </section>
   <section id="workbuddyAccountsSection">
+    <div class="account-pool" id="accountPoolPanel" aria-labelledby="accountPoolTitle">
+      <div class="account-pool-top">
+        <div class="account-pool-copy">
+          <div class="account-pool-eyebrow">Account pool</div>
+          <h2 id="accountPoolTitle">账号池 <em id="accountPoolState"></em></h2>
+          <p>当前版本启用中的账号会自动组成账号池。余额低于或等于阈值的账号停止接付费请求，后续流量切换到池内其他可用账号；免费模型不受影响。</p>
+        </div>
+        <div class="account-pool-controls">
+          <label class="switch account-pool-switch">
+            <input id="accountPoolAutoSwitch" type="checkbox" onchange="onAccountPoolSwitchChange(this)">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>低积分自动换号</span>
+          </label>
+          <label class="account-pool-threshold" for="accountPoolThresholdInput">低于
+            <input id="accountPoolThresholdInput" type="number" min="0" step="1" inputmode="numeric"
+                   aria-label="低积分自动换号阈值" oninput="accountPoolInputDirty(this)"> 积分
+          </label>
+          <button type="button" class="sec" id="accountPoolSave" onclick="saveAccountPool(this)">保存并应用</button>
+        </div>
+      </div>
+      <div class="account-pool-stats" aria-live="polite">
+        <div class="account-pool-stat"><span>可接单</span><strong id="accountPoolReady">—</strong></div>
+        <div class="account-pool-stat"><span>低额跳过</span><strong id="accountPoolLow">—</strong></div>
+        <div class="account-pool-stat"><span>池内余额</span><strong id="accountPoolCredits">—</strong></div>
+      </div>
+      <div class="account-pool-note" id="accountPoolNote" aria-live="polite"></div>
+    </div>
     <h2 title="多个账号按会话粘性 + 轮询使用；某个账号被上游拒绝时自动切到下一个">
       <!-- 折叠开关：真按钮，所以键盘可达；aria-expanded、chevron
            方向与正文可见性三者永远同步。标题与计数留在正文之外，收起时仍可见。 -->
@@ -9004,6 +9111,8 @@ function updateUI(){
 // 出来，第一次 loadAccounts() 会画。
 function setViewRealm(r){
   window.VIEW_REALM = r;
+  resetAccountPoolDraft();
+  renderAccountPool(true);
   renderDisabled();
 }
 
@@ -12184,6 +12293,154 @@ function poolChip(cls, a, uidAttr){
     + ' onclick="toggleAccountPoolScope(&quot;' + uidAttr + '&quot;,' + ((a.poolScope==='media')?'false':'true') + ')">'
     + ((a.poolScope==='media')?'媒体号池':'文本号池') + '</span>';
 }
+let ACCOUNT_POOL_INPUT_DIRTY = false;
+let ACCOUNT_POOL_TOGGLE_DIRTY = false;
+
+function accountPoolLimitEntry(){
+  const settings = window.CURRENT_SETTINGS || {};
+  const limits = (settings && settings.limits) || {};
+  const entry = limits.reserve_credits;
+  return (entry && typeof entry === 'object') ? entry : {global: 0, intl: null, cn: null};
+}
+
+function accountPoolView(){
+  return (window.VIEW_REALM === 'cn') ? 'cn' : 'intl';
+}
+
+function accountPoolRealmName(view){
+  return view === 'cn' ? '国内版' : '国际版';
+}
+
+function accountPoolThresholdForView(view){
+  const entry = accountPoolLimitEntry();
+  const raw = (view === 'intl' || view === 'cn') ? entry[view] : null;
+  const value = (raw === null || raw === undefined) ? entry.global : raw;
+  const number = Number(value || 0);
+  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
+}
+
+function accountPoolSavePayload(value, enabled, view){
+  const scope = view === 'cn' ? 'cn' : 'intl';
+  const payload = {limits: {reserve_credits: {}}};
+  payload.limits.reserve_credits[scope] = enabled ? Math.max(1, Math.floor(Number(value) || 0)) : 0;
+  return payload;
+}
+
+function resetAccountPoolDraft(){
+  ACCOUNT_POOL_INPUT_DIRTY = false;
+  ACCOUNT_POOL_TOGGLE_DIRTY = false;
+}
+
+function accountPoolInputDirty(input){
+  ACCOUNT_POOL_INPUT_DIRTY = true;
+  renderAccountPool(false);
+}
+
+function onAccountPoolSwitchChange(input){
+  ACCOUNT_POOL_TOGGLE_DIRTY = true;
+  const threshold = document.getElementById('accountPoolThresholdInput');
+  if(input && input.checked && threshold && Number(threshold.value || 0) <= 0){
+    threshold.value = '100';
+    ACCOUNT_POOL_INPUT_DIRTY = true;
+  }
+  renderAccountPool(false);
+}
+
+function accountCreditRemain(account){
+  const credits = account && account.credits;
+  if(!credits || typeof credits !== 'object') return null;
+  const remain = Number(credits.remain);
+  return Number.isFinite(remain) ? remain : null;
+}
+
+function renderAccountPool(force){
+  const panel = document.getElementById('accountPoolPanel');
+  if(!panel) return;
+  const view = accountPoolView();
+  const savedThreshold = accountPoolThresholdForView(view);
+  const thresholdInput = document.getElementById('accountPoolThresholdInput');
+  const autoSwitch = document.getElementById('accountPoolAutoSwitch');
+  const active = document.activeElement;
+  if(thresholdInput && (force || (!ACCOUNT_POOL_INPUT_DIRTY && active !== thresholdInput))){
+    thresholdInput.value = String(savedThreshold);
+  }
+  const draftThreshold = Math.max(0, Math.floor(Number(thresholdInput && thresholdInput.value || 0) || 0));
+  if(autoSwitch && (force || !ACCOUNT_POOL_TOGGLE_DIRTY)){
+    autoSwitch.checked = savedThreshold > 0;
+  }
+  const enabled = !!(autoSwitch && autoSwitch.checked);
+  const effectiveThreshold = enabled ? draftThreshold : 0;
+
+  const inView = accountsInView();
+  const candidates = inView.filter(a => a && a.enabled && !a.accountBanned
+    && !(a.tokenExpired || a.expiresIn === 'expired')
+    && !a.inCooldown && !a.breakerFor && !a.degradeFor);
+  const ready = candidates.filter(a => accountIsHealthy(a));
+  const low = effectiveThreshold > 0 ? candidates.filter(a => {
+    const remain = accountCreditRemain(a);
+    return remain !== null && remain <= effectiveThreshold;
+  }) : [];
+  const knownCredits = inView.map(accountCreditRemain).filter(v => v !== null);
+  const totalCredits = knownCredits.reduce((sum, value) => sum + value, 0);
+
+  const state = document.getElementById('accountPoolState');
+  if(state){
+    state.textContent = enabled ? '已启用' : '已关闭';
+    state.style.color = enabled ? 'var(--accent2)' : 'var(--dim)';
+  }
+  const readyEl = document.getElementById('accountPoolReady');
+  if(readyEl) readyEl.textContent = ready.length + ' / ' + inView.length;
+  const lowEl = document.getElementById('accountPoolLow');
+  if(lowEl){
+    lowEl.textContent = String(low.length);
+    lowEl.style.color = low.length ? 'var(--warn)' : 'var(--fg)';
+  }
+  const creditsEl = document.getElementById('accountPoolCredits');
+  if(creditsEl) creditsEl.textContent = knownCredits.length ? fmtCredits(totalCredits) : '—';
+
+  const note = document.getElementById('accountPoolNote');
+  if(note){
+    if(!enabled || effectiveThreshold <= 0){
+      note.textContent = '自动切换已关闭：所有启用账号仍按原轮询顺序接单。';
+      note.dataset.tone = '';
+    }else if(!inView.length){
+      note.textContent = accountPoolRealmName(view) + '还没有账号，添加后即可自动组成账号池。';
+      note.dataset.tone = '';
+    }else if(low.length){
+      note.textContent = '已跳过 ' + low.length + ' 个低额账号，后续付费请求由其余 ' + ready.length + ' 个可用账号接单。';
+      note.dataset.tone = 'warn';
+    }else{
+      note.textContent = '当前所有账号都高于阈值，可用账号按轮询顺序接单。';
+      note.dataset.tone = 'ok';
+    }
+  }
+}
+
+async function saveAccountPool(btn){
+  const view = accountPoolView();
+  const input = document.getElementById('accountPoolThresholdInput');
+  const autoSwitch = document.getElementById('accountPoolAutoSwitch');
+  const enabled = !!(autoSwitch && autoSwitch.checked);
+  const threshold = Math.max(0, Math.floor(Number(input && input.value || 0) || 0));
+  if(enabled && threshold <= 0){
+    toast('启用自动换号时阈值必须大于 0', 'bad');
+    return;
+  }
+  if(btn) btn.disabled = true;
+  try{
+    await postJSON('/settings/save', accountPoolSavePayload(threshold, enabled, view));
+    resetAccountPoolDraft();
+    await loadSettings(false);
+    await loadAccounts();
+    toast(enabled ? '账号池阈值已保存：低于或等于 ' + fmt(threshold) + ' 积分自动换号'
+                  : '账号池自动换号已关闭', 'ok');
+  }catch(e){
+    toast('账号池保存失败: ' + e.message, 'bad');
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+
 function accountRow(a){
   const realmBadge = a.realm === 'cn'
     ? '<span class="realm-badge-cn">国内版</span>'
@@ -12208,7 +12465,7 @@ function accountRow(a){
                  ? '<span class="badge off" title="不接 API 流量，但仍参与签到 / 任务">已停用 · 任务中</span>'
                  : '<span class="badge off">已停用</span>')
               : isTokenBad ? '<span class="badge bad" title="登录凭证已失效（上游返回 401 或已过期），请重新登录">凭证失效</span>'
-              : a.reserveBlocked ? '<span class="badge warn">保留积分</span>'
+              : a.reserveBlocked ? '<span class="badge warn" title="余额 ' + esc(fmtCredits(accountCreditRemain(a))) + ' 分，已达到账号池阈值 ' + esc(fmt(a.reserveCredits || 0)) + ' 分；该账号跳过付费请求，免费模型仍可用。">低额 · 已切换</span>'
               : a.dailyLimitBlocked ? '<span class="badge warn" title="今日已用 ' + fmt(a.dailyTokensToday || 0) + ' / ' + fmt(a.dailyTokenLimit || 0) + ' token，暂停接单（本地 0 点恢复）">日限额</span>'
               : a.creditLimitReached ? '<span class="badge warn" title="今日已消费 ' + Number(a.dailyCreditsToday || 0).toFixed(2) + ' / ' + (a.dailyCreditLimit || 0) + ' 积分，仅免费模型可用（本地 0 点恢复）">积分限额</span>'
               // 熔断/降权也是"不接单"，但跟上游配额无关：上游连续失败把账号
@@ -13081,6 +13338,7 @@ function accountRowsGrouped(list){
 // 免得被当回调时传进来的事件/数据对象误触发跳过。
 function renderAccounts(){
   // Same data source as the account cards, so the two views can never disagree.
+  renderAccountPool(false);
   renderDisabled();
   if(typeof updateTaskPageCheckinCards === 'function') updateTaskPageCheckinCards();
   const box = document.getElementById('accounts');
@@ -17677,6 +17935,7 @@ function applyLimits(data){
     sectionState.textContent = anyOverride ? '(已分版本设置)' : '(全局生效)';
     sectionState.style.color = anyOverride ? 'var(--accent2)' : 'var(--dim)';
   }
+  renderAccountPool(false);
 }
 
 function limitFormValue(prefix, field){

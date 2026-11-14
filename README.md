@@ -262,6 +262,10 @@ python tests/run_all.py realm      # 只跑名字里含 realm 的
 ## 七、版本更新记录 (Changelog)
 
 本版更新与完整历史版本请查阅 **[docs/CHANGELOG.md](docs/CHANGELOG.md)**。
+### Unreleased
+
+- **账号页新增账号池自动换号**：账号页顶部现在直接显示当前版本的可接单账号数、低额跳过数与池内余额；打开「低积分自动换号」并保存阈值后，余额低于或等于阈值的账号立即停止接付费请求，轮询自动切到池内其他可用账号，免费模型仍可用。阈值沿用 `reserve_credits` 的分版本覆盖，账号行同步显示「低额 · 已切换」。 / **Account-pool auto-switch on the Accounts page**: the page now shows serving accounts, low-credit skips and the pool balance for the current realm. Enabling "Auto-switch on low credits" and saving a threshold immediately stops accounts at or below that balance from taking paid requests and rotates them out to another usable account; free models remain available. The threshold uses the per-realm `reserve_credits` override, and low accounts are labelled "Low · switched".
+
 ### v2.1.2
 
 - **请求列表支持失败详情与筛选**（#883）：最近请求现在可按账号、模型、API Key 和结果筛选；失败状态可直接展开完整错误，不再只能看到截断的一行。筛选与分页在后端完成，跨区域扫描有上限，不会为了筛一页把全部日志读进内存。

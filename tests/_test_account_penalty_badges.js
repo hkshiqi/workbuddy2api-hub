@@ -76,7 +76,8 @@ check('小时级剩余时间格式（2h05m 风格）', /降权 1h\d{2}m/.test(ro
 
 check('正常账号仍显示可用', row({}).includes('可用'), row({}));
 check('停用优先', row({enabled: false, breakerFor: 600}).includes('已停用'));
-check('保留积分优先', row({reserveBlocked: true}).includes('保留积分'));
+check('账号池低额优先', row({reserveBlocked: true, reserveCredits: 100,
+  credits: {remain: 80}}).includes('低额 · 已切换'));
 check('日限额优先', row({dailyLimitBlocked: true}).includes('日限额'));
 check('积分限额优先', row({creditLimitReached: true}).includes('积分限额'));
 check('模型级冷却照旧出标签',

@@ -63,7 +63,9 @@ assert.ok(script.includes("if(tab === 'accounts' || (!_accountsSeparateTab && ta
   '切到账号页（或合并后的网关/总览页）应触发 loadActivityBoard');
 
 // 签到记录区块的骨架
-for(const id of ['activityRange', 'activityTask', 'activityResult', 'activityAccount',
+for(const id of ['accountPoolAutoSwitch', 'accountPoolThresholdInput', 'accountPoolSave',
+                 'accountPoolReady', 'accountPoolLow', 'accountPoolCredits', 'accountPoolNote',
+                 'activityRange', 'activityTask', 'activityResult', 'activityAccount',
                  'activityList', 'activityMore', 'activityMoreInfo', 'activityCount']){
   assert.ok(html.includes('id="' + id + '"'), '签到记录区块缺少 #' + id);
 }
@@ -189,6 +191,10 @@ try {
       accountsSeparateTab: accountsSeparateTab,
       updateProductAllButton: updateProductAllButton,
       cycleAllProducts: cycleAllProducts,
+      renderAccountPool: renderAccountPool,
+      accountPoolSavePayload: accountPoolSavePayload,
+      accountPoolThresholdForView: accountPoolThresholdForView,
+      accountRow: accountRow,
       accountErrorCode: accountErrorCode,
       accountMatchesFilters: accountMatchesFilters,
       filteredAccountsForBulk: filteredAccountsForBulk,
@@ -593,6 +599,52 @@ function check(label, ok, detail){
   await api.cycleAllProducts(null);
   check('没有账号时不发请求', POSTS.length === 0, JSON.stringify(POSTS));
 
+
+
+  // 2l. 账号池：阈值沿用 reserve_credits，按当前版本写成 intl/cn 覆盖；
+  // 低额账号在表里显示为已切换，池状态卡同源统计可用数与余额。
+  window.VIEW_REALM = 'cn';
+  window.CURRENT_SETTINGS = {limits: {reserve_credits: {global: 0, intl: null, cn: 1000}}};
+  window.ACCOUNTS = [
+    {uid: 'pool-rich', realm: 'cn', nickname: '富余号', enabled: true,
+     credits: {remain: 6043.71, used: 100, size: 6143.71}, reserveCredits: 1000},
+    {uid: 'pool-poor', realm: 'cn', nickname: '低额号', enabled: true, reserveBlocked: true,
+     credits: {remain: 609.26, used: 900, size: 1509.26}, reserveCredits: 1000},
+  ];
+  api.renderAccountPool(true);
+  check('账号池按当前版本读出阈值', api.accountPoolThresholdForView('cn') === 1000,
+    String(api.accountPoolThresholdForView('cn')));
+  check('账号池状态为已启用', el('accountPoolState').textContent === '已启用',
+    el('accountPoolState').textContent);
+  check('账号池统计可接单账号', el('accountPoolReady').textContent === '1 / 2',
+    el('accountPoolReady').textContent);
+  check('账号池统计低额跳过', el('accountPoolLow').textContent === '1',
+    el('accountPoolLow').textContent);
+  check('账号池统计池内余额', el('accountPoolCredits').textContent === '6,652.97',
+    el('accountPoolCredits').textContent);
+  check('账号池提示自动换号结果', el('accountPoolNote').textContent.includes('已跳过 1 个低额账号'),
+    el('accountPoolNote').textContent);
+  const cnPayload = api.accountPoolSavePayload(750, true, 'cn');
+  check('账号池保存为国内版覆盖值',
+    cnPayload.limits.reserve_credits.cn === 750
+      && !Object.prototype.hasOwnProperty.call(cnPayload.limits.reserve_credits, 'global'),
+    JSON.stringify(cnPayload));
+  const offPayload = api.accountPoolSavePayload(750, false, 'intl');
+  check('关闭自动换号写 0，不删除阈值输入', offPayload.limits.reserve_credits.intl === 0,
+    JSON.stringify(offPayload));
+  const poorRow = api.accountRow(window.ACCOUNTS[1]);
+  check('低额账号行显示已切换', poorRow.includes('低额 · 已切换') && poorRow.includes('免费模型仍可用'),
+    poorRow.slice(0, 500));
+
+  for(const [zh, en] of [['账号池', 'Account pool'],
+                         ['低积分自动换号', 'Auto-switch on low credits'],
+                         ['保存并应用', 'Save & apply'],
+                         ['池内余额', 'Pool balance']]){
+    assert.ok(html.includes("'" + zh + "': '" + en + "'"),
+      'DICT 里缺少账号池词条：' + zh);
+    assert.ok(html.includes('"' + zh + '": "') || zh.indexOf('低积分') < 0,
+      'HANT_PHRASES 里缺少账号池词条：' + zh);
+  }
 
   console.log = realLog;
   console.log('ok - accounts page & activity history (structure + behaviour)');
