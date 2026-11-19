@@ -310,7 +310,11 @@ class PayloadCapTests(unittest.TestCase):
         handler = make_handler({"Content-Length": str(50 * 1024 * 1024)})
         handler._error = lambda code, message, err_type="server_error": \
             calls.append((code, message, err_type))
-        result = handler._payload_or_error()
+        # This test pins the built-in default, not an operator's runtime limit.
+        # Reading the live settings file would let a valid max_payload_mb=256
+        # installation accept the probe body and turn this regression red.
+        with mock.patch.object(P.wb_settings, "max_payload_mb", return_value=None):
+            result = handler._payload_or_error()
         self.assertIsNone(result)
         self.assertEqual(len(calls), 1)
         code, message, err_type = calls[0]
