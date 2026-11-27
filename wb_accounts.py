@@ -918,6 +918,28 @@ def _daily_chat_model_fallback_allowed(status, detail):
         "额度", "积分", "限流", "模型不存在", "不支持该模型"))
 
 
+def credits_exhausted(status, detail):
+    """True when the upstream says the account has no balance left.
+
+    China upstream answers 429 / 14018 "额度已用尽" with no reset clock.
+    Other 429s (6004 model window, bare frequency limits) are deliberately
+    excluded: only the explicit 14018 body is the long balance park.
+    """
+    text = str(detail or "")
+    lower = text.lower()
+    try:
+        payload = json.loads(text)
+    except Exception:
+        payload = None
+    if _nested_error_code(payload) == 14018:
+        return True
+    if status == 402:
+        return True
+    return any(token in lower for token in (
+        "额度已用尽", "积分已用尽", "余额不足", "credits exhausted",
+        "credit exhausted", "insufficient credit"))
+
+
 def _model_credit_rank(model, realm):
     """The catalogue multiplier as a number; unknown models sort last.
 

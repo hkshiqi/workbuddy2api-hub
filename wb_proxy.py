@@ -18127,6 +18127,22 @@ def open_upstream(payload, session_key=None, target_realm=None, prebuilt_body=No
                     detail = read_http_error(exc, 600).decode("utf-8", "replace")
                 except Exception:
                     detail = ""
+                # 14018 says the account balance is gone, not that this
+                # model's window is hot. A 60s model cooldown handed the
+                # empty account out again minutes later; park it like 402.
+                if wb_accounts.credits_exhausted(exc.code, detail):
+                    until = account.note_balance_cooled(
+                        detail or "HTTP 429 (credits exhausted)")
+                    log("account %s out of credits (429/14018), parked until %s"
+                        % (account.uid[:8],
+                           time.strftime("%Y-%m-%d %H:%M:%S",
+                                         time.localtime(until))))
+                    if session_key and POOL:
+                        POOL.affinity.demote(session_key, account.uid)
+                    last_error = exc
+                    last_429 = exc
+                    last_429_detail = detail
+                    continue
                 reset_at = parse_rate_limit_reset(detail)
                 if rate_limit_is_account_level(detail, reset_at):
                     wait = account.note_soft_rate("HTTP 429 (account soft rate)")
@@ -18844,6 +18860,18 @@ def probe_account(account, model=None, timeout=30):
         # The label keeps its 80-char cut; `detail` rides along untouched so the
         # panel can show the whole upstream body on hover.
         row["status"] = exc.code
+        if wb_accounts.credits_exhausted(exc.code, detail):
+            until = account.note_balance_cooled(
+                detail or "HTTP %s (credits exhausted)" % exc.code)
+            row["credits_exhausted"] = True
+            row["error"] = ("账号额度已用尽（HTTP %s），已停到 %s；"
+                            "这不是频率限流。上游原文：%s"
+                            % (exc.code,
+                               time.strftime("%Y-%m-%d %H:%M",
+                                             time.localtime(until)),
+                               wb_accounts.http_error_message(
+                                   exc, detail, 150)))
+            return row
         # Keep the 401's WWW-Authenticate in the label: APISIX says
         # error="invalid_token" there and serves an HTML body, so a body-only
         # label reads like a proxy page and leaves the account parked in the

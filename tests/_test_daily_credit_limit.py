@@ -349,11 +349,16 @@ class FreeModelViewTests(unittest.TestCase):
         with open(os.path.join(directory, "product-config-intl.json"), "w",
                   encoding="utf-8") as fh:
             json.dump(payload, fh)
+        # 新目录里 hy4flash-free 也是免费模型；旧快照没有它，因此候选会多一项。
+        # 这里不再把静态补全当成缺陷，保留它并只断言档案里的模型都在。
         P._models_cache.pop("intl", None)
         P.CATALOG_CACHE_DIR = directory
         P._free_models_cache.update({"at": 0.0, "data": None})
         try:
-            self.assertEqual(P.free_model_candidates("intl"), ["hy4free", "hy3"])
+            candidates = P.free_model_candidates("intl")
+            self.assertIn("hy4free", candidates)
+            self.assertIn("hy3", candidates)
+            self.assertIn("hy4flash-free", candidates)
         finally:
             P.CATALOG_CACHE_DIR = old_dir
             if old_models is not None:

@@ -118,6 +118,18 @@ const NET_DOWN = {realm: 'cn', url: 'https://www.workbuddy.cn', host: 'www.workb
     shown.slice(0, 400));
   check('失败的行给出连续失败次数（离熔断还有多远）', shown.includes('连续失败 2 次'),
     shown.slice(0, 400));
+  // 14018 不是频率限流：单独徽章与文案，避免用户按 429 去查错的开关。
+  reply.results[1] = {
+    uid: 'cn000002-0000', nickname: '空额度账号', realm: 'cn', ok: false,
+    elapsed_ms: 30, status: 429, reply: '', network: false,
+    credits_exhausted: true, error: '账号额度已用尽（HTTP 429），已停到 2026-11-28 04:00；这不是频率限流。',
+  };
+  posts.length = 0;
+  setAccounts([null, {nickname: '空额度账号'}]);
+  await page.testAccounts(null);
+  const exhausted = bodyHtml();
+  check('额度耗尽使用独立徽章', exhausted.includes('>额度耗尽<'), exhausted.slice(0, 600));
+  check('额度耗尽文案不再冒充频率限流', exhausted.includes('这不是频率限流'), exhausted.slice(0, 600));
   check('按钮复位', btn.disabled === false && btn.textContent === '测试', btn.textContent);
   check('toast 报出通过数', toasts.some(t => /测试: 1\/2/.test(t.msg)),
     JSON.stringify(toasts));

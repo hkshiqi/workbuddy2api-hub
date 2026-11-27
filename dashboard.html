@@ -13996,6 +13996,7 @@ function renderTestAll(r){
       // 本机断网的行单独标出来：这不是账号的问题，不该跟真失败画成一个颜色。
       const badge = row.ok ? '<span class="badge ok">通过</span>'
                   : row.network ? '<span class="badge warn">本机网络</span>'
+                  : row.credits_exhausted ? '<span class="badge warn">额度耗尽</span>'
                   : '<span class="badge bad">失败</span>';
       const detail = row.ok ? (row.reply || '正常') : (row.error || '');
       // 失败行带上「连续失败 N 次」：这是熔断的唯一依据，看得见才知道离熔断还有多远。

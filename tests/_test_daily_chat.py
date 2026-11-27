@@ -585,7 +585,7 @@ class CnCheckinTests(unittest.TestCase):
         acc.model_cooldowns["deepseek-v4.1-flash"] = time.time() + 600
         picked = acc.daily_chat_model()
         self.assertNotEqual(picked, "deepseek-v4.1-flash")
-        self.assertIn(picked, ["hy3", "hy4free"])
+        self.assertIn(picked, ["hy3", "hy4free", "hy4flash-free"])
 
     def test_prefer_flash_switch_defaults_on_and_round_trips(self):
         directory = os.path.join(_TMP.name, "prefer-flash-setting")

@@ -252,7 +252,7 @@ python tests/run_all.py            # 全部套件
 python tests/run_all.py realm      # 只跑名字里含 realm 的
 ```
 
-- 305 个套件：228 个 Python + 77 个 JS；JS 需要 PATH 上有 `node`，缺失时会跳过并提示。
+- 306 个套件：229 个 Python + 77 个 JS；JS 需要 PATH 上有 `node`，缺失时会跳过并提示。
 - `tests/_mobile_check.py` 是独立的 Playwright 手机/桌面布局检查器（需自行安装 Playwright），按需手动运行，不在上面的套件集里。
 - `tests/_visual_recent.py` 是同一类手动检查器：用合成 fixture 起一份 1480 宽的「请求列表」，验证失败徽章点开的详情弹窗、四个过滤下拉真的把参数发到 `/usage/recent`，并把列表 / 弹窗 / 筛选条截图写到系统临时目录的 `wb-visual-recent/`。
 - CI（`.github/workflows/tests.yml`）跑同一条命令：Ubuntu 上 python 3.9 与 3.12（3.9 是本项目声称的最低版本），Windows 上 python 3.12；推送 `v*` tag 时额外断言 **tag == 源码版本**（`-ci` 演练 tag 豁免）。
@@ -264,6 +264,7 @@ python tests/run_all.py realm      # 只跑名字里含 realm 的
 本版更新与完整历史版本请查阅 **[docs/CHANGELOG.md](docs/CHANGELOG.md)**。
 ### Unreleased
 
+- **14018 额度耗尽按余额保护处理**：国内版 429 / `14018`「额度已用尽」此前会挂 60 秒模型冷却，随后又把空账号派回池子；现在按余额停放至本机 04:00，刷新到账可提前解除，控制台测试显示独立「额度耗尽」徽章并明确「不是频率限流」。6004 与裸频率限制的原有窗口语义不变。 / **Treat 14018 as a balance park**: CN 429 / `14018` ("quota exhausted") used to get a 60-second model cooldown and the empty account was handed out again; it now parks until local 04:00, lifts early after a credited refresh, and the panel test shows a distinct "quota exhausted" badge with "not a frequency limit". 6004 and bare frequency-limit windows are unchanged.
 - **账号页新增账号池自动换号**：账号页顶部现在直接显示当前版本的可接单账号数、低额跳过数与池内余额；打开「低积分自动换号」并保存阈值后，余额低于或等于阈值的账号立即停止接付费请求，轮询自动切到池内其他可用账号，免费模型仍可用。阈值沿用 `reserve_credits` 的分版本覆盖，账号行同步显示「低额 · 已切换」。 / **Account-pool auto-switch on the Accounts page**: the page now shows serving accounts, low-credit skips and the pool balance for the current realm. Enabling "Auto-switch on low credits" and saving a threshold immediately stops accounts at or below that balance from taking paid requests and rotates them out to another usable account; free models remain available. The threshold uses the per-realm `reserve_credits` override, and low accounts are labelled "Low · switched".
 
 ### v2.1.2
